@@ -1,0 +1,2124 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <title>TDE | The Diamond Expo — Gold &amp; Diamond Jewellery Estimate Calculator</title>
+    <link rel="icon" href="logo.png" type="image/png">
+
+    <!-- Existing Lightweight Dependencies -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&family=Playfair+Display:ital,wght@0,400;0,500;0,600;0,700;1,400&display=swap" rel="stylesheet">
+
+    <style>
+        /* ==========================================================================
+           TDE — The Diamond Expo Design Tokens
+           Warm Ivory, Deep Charcoal, Muted Champagne Gold & Cool Diamond Neutrals
+           ========================================================================== */
+        :root {
+            --tde-bg: #FAF8F5;
+            --tde-surface: #FFFFFF;
+            --tde-surface-subtle: #F6F5F2;
+            --tde-diamond-surface: #F4F6F9;
+            --tde-diamond-border: #DCE2EC;
+            --tde-diamond-accent: #475569;
+            --tde-ink: #161618;
+            --tde-ink-secondary: #58585F;
+            --tde-ink-muted: #8A8A93;
+            --tde-champagne: #B5945B;
+            --tde-champagne-dark: #967742;
+            --tde-champagne-soft: #F7F2E8;
+            --tde-border: #E6E0D6;
+            --tde-border-subtle: #EFECE6;
+            --tde-border-input: #DCD5C9;
+            --tde-credit: #1D6846;
+            --tde-deduction: #B33A2E;
+        }
+
+        * {
+            box-sizing: border-box;
+        }
+
+        html, body {
+            margin: 0;
+            padding: 0;
+            background-color: var(--tde-bg);
+            color: var(--tde-ink);
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+            -webkit-font-smoothing: antialiased;
+            -moz-osx-font-smoothing: grayscale;
+            overflow-x: hidden;
+        }
+
+        .font-serif-luxury {
+            font-family: 'Playfair Display', Georgia, serif;
+        }
+
+        .tabular-nums {
+            font-variant-numeric: tabular-nums;
+        }
+
+        /* Elegant Rectangular Showroom Inputs */
+        .tde-input-wrap {
+            position: relative;
+            display: flex;
+            align-items: center;
+            background-color: var(--tde-surface);
+            border: 1px solid var(--tde-border-input);
+            border-radius: 6px;
+            transition: border-color 0.2s ease, box-shadow 0.2s ease;
+        }
+
+        .tde-input-wrap:focus-within {
+            border-color: var(--tde-champagne);
+            box-shadow: 0 0 0 3px rgba(181, 148, 91, 0.14);
+        }
+
+        .tde-diamond-card .tde-input-wrap {
+            border-color: #CBD4E1;
+        }
+
+        .tde-diamond-card .tde-input-wrap:focus-within {
+            border-color: #64748B;
+            box-shadow: 0 0 0 3px rgba(100, 116, 139, 0.14);
+        }
+
+        .tde-input, .tde-select {
+            width: 100%;
+            min-width: 0;
+            background: transparent;
+            border: none;
+            outline: none;
+            color: var(--tde-ink);
+            font-size: 0.95rem;
+            font-weight: 500;
+            padding: 0.64rem 0.85rem;
+            font-variant-numeric: tabular-nums;
+        }
+
+        .tde-select {
+            cursor: pointer;
+            appearance: none;
+            background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' fill='none' viewBox='0 0 24 24' stroke='%238A8A93'%3E%3Cpath stroke-linecap='round' stroke-linejoin='round' stroke-width='2' d='M19 9l-7 7-7-7'/%3E%3C/svg%3E");
+            background-repeat: no-repeat;
+            background-position: right 0.75rem center;
+            background-size: 1rem;
+            padding-right: 2.25rem;
+        }
+
+        .tde-input::placeholder {
+            color: #B4B0A8;
+            font-weight: 400;
+        }
+
+        input[type="number"]::-webkit-inner-spin-button,
+        input[type="number"]::-webkit-outer-spin-button {
+            -webkit-appearance: none;
+            margin: 0;
+        }
+        input[type="number"] {
+            -moz-appearance: textfield;
+        }
+
+        .tde-unit-prefix {
+            padding-left: 0.85rem;
+            color: var(--tde-ink-secondary);
+            font-size: 0.925rem;
+            font-weight: 500;
+            user-select: none;
+            flex-shrink: 0;
+        }
+
+        .tde-unit-suffix {
+            padding-right: 0.85rem;
+            color: var(--tde-ink-muted);
+            font-size: 0.72rem;
+            font-weight: 500;
+            letter-spacing: 0.04em;
+            text-transform: uppercase;
+            user-select: none;
+            flex-shrink: 0;
+        }
+
+        /* Cards & Estimate Sheet */
+        .tde-card {
+            background-color: var(--tde-surface);
+            border: 1px solid var(--tde-border);
+            border-radius: 10px;
+        }
+
+        .tde-diamond-card {
+            background-color: var(--tde-diamond-surface);
+            border: 1px solid var(--tde-diamond-border);
+            border-radius: 10px;
+        }
+
+        .tde-receipt {
+            background-color: var(--tde-surface);
+            border: 1px solid var(--tde-border);
+            border-top: 3px solid var(--tde-champagne);
+            border-radius: 8px;
+            box-shadow: 0 12px 32px rgba(22, 22, 24, 0.04);
+        }
+
+        .tde-grand-total {
+            background-color: var(--tde-bg);
+            border: 1px solid #D5C3A1;
+            border-radius: 6px;
+        }
+
+        .tde-checkbox {
+            width: 1.05rem;
+            height: 1.05rem;
+            accent-color: var(--tde-ink);
+            cursor: pointer;
+            border-radius: 3px;
+        }
+
+        /* Mobile Bottom Bar Safe Area */
+        .mobile-action-bar {
+            padding-bottom: calc(0.65rem + env(safe-area-inset-bottom, 0px));
+        }
+
+        /* Subtle Scrollbar */
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: transparent;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #D8D1C5;
+            border-radius: 99px;
+        }
+
+        @keyframes slideInDrawer {
+            from { transform: translateX(100%); opacity: 0.85; }
+            to { transform: translateX(0); opacity: 1; }
+        }
+        .animate-drawer {
+            animation: slideInDrawer 0.24s cubic-bezier(0.16, 1, 0.3, 1);
+        }
+
+        /* ==========================================================================
+           A4 Professional Print Stylesheet
+           ========================================================================== */
+        @media print {
+            @page {
+                size: A4 portrait;
+                margin: 10mm;
+            }
+
+            html, body {
+                background-color: #FFFFFF !important;
+                color: #161618 !important;
+                padding: 0 !important;
+                margin: 0 !important;
+                -webkit-print-color-adjust: exact !important;
+                print-color-adjust: exact !important;
+            }
+
+            .no-print {
+                display: none !important;
+            }
+
+            main {
+                display: block !important;
+                max-width: 100% !important;
+                margin: 0 !important;
+                padding: 0 !important;
+            }
+
+            #receiptColumn {
+                width: 100% !important;
+                max-width: 100% !important;
+                margin: 0 auto !important;
+                padding: 0 !important;
+            }
+
+            #receipt {
+                width: 100% !important;
+                max-width: 186mm !important;
+                margin: 0 auto !important;
+                padding: 9mm 11mm !important;
+                border: 1px solid #DFD9CE !important;
+                border-top: 3px solid #B5945B !important;
+                border-radius: 0 !important;
+                box-shadow: none !important;
+                page-break-inside: avoid;
+                break-inside: avoid;
+            }
+        }
+    </style>
+</head>
+<body class="min-h-screen pb-28 md:pb-12">
+
+    <!-- ======================================================================
+         HEADER — The Diamond Expo (TDE)
+         ====================================================================== -->
+    <header class="no-print border-b border-[#E6E0D6] bg-white/90 backdrop-blur-sm sticky top-0 z-30">
+        <div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 h-16 sm:h-20 flex items-center justify-between gap-3">
+            <!-- Left: TDE Brand Mark & Identity -->
+            <div class="flex items-center gap-3 sm:gap-4 min-w-0">
+                <img
+                    src="logo.png"
+                    alt="The Diamond Expo Logo"
+                    onerror="this.onerror=null; this.src='data:image/svg+xml,%3Csvg xmlns=\'http://www.w3.org/2000/svg\' viewBox=\'0 0 100 100\'%3E%3Crect width=\'96\' height=\'96\' x=\'2\' y=\'2\' fill=\'%23FAF8F5\' rx=\'10\' stroke=\'%23B5945B\' stroke-width=\'2.5\'/%3E%3Cpolygon points=\'50,14 68,30 50,42 32,30\' fill=\'none\' stroke=\'%23B5945B\' stroke-width=\'2.2\'/%3E%3Ctext x=\'50%25\' y=\'68%25\' dominant-baseline=\'middle\' text-anchor=\'middle\' font-family=\'Georgia, serif\' font-size=\'24\' font-weight=\'600\' letter-spacing=\'2\' fill=\'%23161618\'%3ETDE%3C/text%3E%3C/svg%3E';"
+                    class="w-10 h-10 sm:w-12 sm:h-12 object-contain rounded shrink-0"
+                >
+                <div class="min-w-0">
+                    <div class="flex items-baseline gap-2">
+                        <span class="font-serif-luxury text-lg sm:text-2xl font-semibold tracking-wider text-[#161618] leading-none">TDE</span>
+                        <span class="hidden sm:inline-block h-3.5 w-px bg-[#D8D1C5]"></span>
+                        <h1 class="font-serif-luxury text-xs sm:text-sm font-medium tracking-[0.2em] uppercase text-[#161618] truncate">
+                            The Diamond Expo
+                        </h1>
+                    </div>
+                    <p class="text-[10px] sm:text-[11px] tracking-[0.14em] uppercase text-[#8A8A93] mt-0.5 truncate">
+                        Gold &bull; Diamond &bull; Platinum Jewellery
+                    </p>
+                </div>
+            </div>
+
+            <!-- Right: New Estimate & Admin Settings -->
+            <div class="flex items-center gap-1.5 sm:gap-2 shrink-0">
+                <button
+                    type="button"
+                    onclick="resetEstimate()"
+                    class="inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-2 text-xs font-medium tracking-wider uppercase text-[#58585F] hover:text-[#161618] hover:bg-[#FAF8F5] border border-transparent hover:border-[#E6E0D6] rounded-md transition-colors"
+                    title="Start a fresh estimate"
+                >
+                    <svg class="w-4 h-4 text-[#8A8A93]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.6" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"></path>
+                    </svg>
+                    <span class="hidden sm:inline">Reset</span>
+                </button>
+                <button
+                    type="button"
+                    onclick="toggleAdmin()"
+                    class="inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-2 text-xs font-medium tracking-wider uppercase text-[#58585F] hover:text-[#161618] hover:bg-[#FAF8F5] border border-transparent hover:border-[#E6E0D6] rounded-md transition-colors"
+                    aria-label="Open TDE Admin Settings"
+                >
+                    <svg class="w-4 h-4 text-[#B5945B]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.6" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"></path>
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.6" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"></path>
+                    </svg>
+                    <span class="hidden sm:inline">Admin Panel</span>
+                    <span class="sm:hidden">Admin</span>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- ======================================================================
+         MAIN WORKSPACE — Two-Column Desktop / Stacked Mobile
+         ====================================================================== -->
+    <main class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 pt-6 sm:pt-8 grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8 items-start">
+
+        <!-- ==================================================================
+             LEFT COLUMN: Product, Gold, Diamond, Charges & Old Gold Exchange
+             ================================================================== -->
+        <section class="lg:col-span-5 space-y-5 no-print min-w-0">
+
+            <!-- SECTION 1: PRODUCT DETAILS -->
+            <div class="tde-card p-5 sm:p-6">
+                <div class="flex items-center justify-between pb-3 mb-4 border-b border-[#EFECE6]">
+                    <div>
+                        <h2 class="text-[11px] font-semibold tracking-[0.18em] uppercase text-[#B5945B]">Product Details</h2>
+                        <p class="text-xs text-[#8A8A93] mt-0.5">Category &amp; jewellery composition</p>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div>
+                        <label for="jewelleryType" class="block text-xs font-medium text-[#161618] mb-1.5">
+                            Jewellery Type
+                        </label>
+                        <div class="tde-input-wrap">
+                            <select id="jewelleryType" onchange="handleJewelleryTypeChange()" class="tde-select">
+                                <option value="Gold + Diamond Jewellery">Gold + Diamond</option>
+                                <option value="Gold Jewellery">Gold Jewellery</option>
+                                <option value="Diamond Jewellery">Diamond Jewellery</option>
+                                <option value="Platinum Jewellery">Platinum Jewellery</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <div>
+                        <label for="productType" class="block text-xs font-medium text-[#161618] mb-1.5">
+                            Product Type
+                        </label>
+                        <div class="tde-input-wrap">
+                            <select id="productType" onchange="saveAndCalculate()" class="tde-select">
+                                <option value="Ring">Ring</option>
+                                <option value="Earring">Earring</option>
+                                <option value="Necklace">Necklace</option>
+                                <option value="Pendant">Pendant</option>
+                                <option value="Bracelet">Bracelet</option>
+                                <option value="Bangle">Bangle</option>
+                                <option value="Chain">Chain</option>
+                                <option value="Mangalsutra">Mangalsutra</option>
+                                <option value="Other">Other</option>
+                            </select>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- SECTION 2: GOLD DETAILS (Hidden when Diamond-only is selected) -->
+            <div id="goldDetailsSection" class="tde-card p-5 sm:p-6">
+                <div class="flex items-center justify-between pb-3 mb-4 border-b border-[#EFECE6]">
+                    <div>
+                        <h2 id="metalSectionTitle" class="text-[11px] font-semibold tracking-[0.18em] uppercase text-[#B5945B]">Gold Details</h2>
+                        <p class="text-xs text-[#8A8A93] mt-0.5">Rate per gram, weights &amp; purity</p>
+                    </div>
+                    <span class="text-[10px] font-medium tracking-wider uppercase px-2 py-0.5 rounded bg-[#FAF8F5] text-[#967742] border border-[#E6E0D6]">
+                        ₹ / Gram
+                    </span>
+                </div>
+
+                <div class="space-y-4">
+                    <!-- Purity & Gold Rate -->
+                    <div class="grid grid-cols-1 sm:grid-cols-12 gap-4">
+                        <div class="sm:col-span-5">
+                            <label for="goldPurity" class="block text-xs font-medium text-[#161618] mb-1.5">
+                                <span id="purityLabelText">Gold Purity</span>
+                            </label>
+                            <div class="tde-input-wrap">
+                                <select id="goldPurity" onchange="saveAndCalculate()" class="tde-select">
+                                    <option value="22K">22K</option>
+                                    <option value="18K">18K</option>
+                                    <option value="24K">24K</option>
+                                </select>
+                            </div>
+                        </div>
+
+                        <div class="sm:col-span-7">
+                            <label for="rate1g" class="block text-xs font-medium text-[#161618] mb-1.5">
+                                <span id="rateLabelText">Gold Rate Per Gram</span>
+                            </label>
+                            <div class="tde-input-wrap">
+                                <span class="tde-unit-prefix">₹</span>
+                                <input
+                                    type="number"
+                                    id="rate1g"
+                                    min="0"
+                                    step="any"
+                                    inputmode="decimal"
+                                    oninput="saveAndCalculate()"
+                                    class="tde-input pl-2"
+                                    placeholder="0"
+                                >
+                                <span class="tde-unit-suffix">/ gm</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Gross Weight & Other Stone Weight -->
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                        <div>
+                            <label for="grossWeight" class="block text-xs font-medium text-[#161618] mb-1.5">
+                                Gross Weight <span class="text-[#8A8A93] font-normal">(Optional)</span>
+                            </label>
+                            <div class="tde-input-wrap">
+                                <input
+                                    type="number"
+                                    id="grossWeight"
+                                    min="0"
+                                    step="any"
+                                    inputmode="decimal"
+                                    oninput="handleWeightAutoCalc()"
+                                    class="tde-input"
+                                    placeholder="0.000"
+                                >
+                                <span class="tde-unit-suffix">gm</span>
+                            </div>
+                        </div>
+
+                        <div>
+                            <label for="otherStoneWeight" class="block text-xs font-medium text-[#161618] mb-1.5">
+                                Other Stone Wt. <span class="text-[#8A8A93] font-normal">(Optional)</span>
+                            </label>
+                            <div class="tde-input-wrap">
+                                <input
+                                    type="number"
+                                    id="otherStoneWeight"
+                                    min="0"
+                                    step="any"
+                                    inputmode="decimal"
+                                    oninput="handleWeightAutoCalc()"
+                                    class="tde-input"
+                                    placeholder="0.000"
+                                >
+                                <span class="tde-unit-suffix">gm</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Net Gold Weight (Auto-calculated from Gross - Diamond(g) - Other Stone, or Manually Editable) -->
+                    <div>
+                        <div class="flex items-center justify-between gap-2 mb-1.5">
+                            <label for="qty" class="block text-xs font-medium text-[#161618]">
+                                <span id="netWeightLabelText">Net Gold Weight</span>
+                            </label>
+                            <button
+                                type="button"
+                                id="recalcNetWtBtn"
+                                onclick="syncNetWeightFromGross()"
+                                class="hidden text-[10px] font-semibold uppercase tracking-wider text-[#B5945B] hover:text-[#161618] transition-colors"
+                            >
+                                Auto-Calculate from Gross
+                            </button>
+                        </div>
+                        <div class="tde-input-wrap">
+                            <input
+                                type="number"
+                                id="qty"
+                                min="0"
+                                step="any"
+                                inputmode="decimal"
+                                oninput="handleManualNetWeight()"
+                                class="tde-input"
+                                placeholder="0.000"
+                            >
+                            <span class="tde-unit-suffix">gm</span>
+                        </div>
+                        <p id="netWeightHelper" class="text-[11px] text-[#8A8A93] mt-1.5 leading-snug"></p>
+                    </div>
+
+                    <!-- Live Gold Value Readout -->
+                    <div class="px-3.5 py-2.5 rounded-md bg-[#FAF8F5] border border-[#EFECE6] flex items-center justify-between gap-3 tabular-nums">
+                        <div>
+                            <span class="block text-[10px] font-semibold uppercase tracking-wider text-[#8A8A93]">Gold Value</span>
+                            <span id="goldValueHelper" class="block text-[11px] text-[#58585F] mt-0.5">0.000 gm &times; ₹0/gm</span>
+                        </div>
+                        <span id="goldValueDisplay" class="text-sm font-semibold text-[#161618] whitespace-nowrap">₹0.00</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- SECTION 3: DIAMOND DETAILS (Visually Distinct Cool Neutral Card) -->
+            <div id="diamondDetailsSection" class="tde-diamond-card p-5 sm:p-6">
+                <div class="flex items-center justify-between pb-3 mb-4 border-b border-[#DCE2EC]">
+                    <div>
+                        <h2 class="text-[11px] font-semibold tracking-[0.18em] uppercase text-[#475569]">Diamond Details</h2>
+                        <p class="text-xs text-[#64748B] mt-0.5">Carat valuation &bull; Zero making charge</p>
+                    </div>
+                    <span class="text-[10px] font-medium tracking-wider uppercase px-2 py-0.5 rounded bg-white text-[#475569] border border-[#CBD4E1]">
+                        ₹ / Carat
+                    </span>
+                </div>
+
+                <div class="space-y-4">
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                        <!-- Diamond Carat -->
+                        <div>
+                            <label for="diamondCarat" class="block text-xs font-medium text-[#161618] mb-1.5">
+                                Diamond Carat
+                            </label>
+                            <div class="tde-input-wrap">
+                                <input
+                                    type="number"
+                                    id="diamondCarat"
+                                    min="0"
+                                    step="any"
+                                    inputmode="decimal"
+                                    oninput="handleDiamondCaratChange()"
+                                    class="tde-input"
+                                    placeholder="0.00"
+                                >
+                                <span class="tde-unit-suffix">ct</span>
+                            </div>
+                        </div>
+
+                        <!-- Diamond Rate Per Carat -->
+                        <div>
+                            <label for="diamondRate" class="block text-xs font-medium text-[#161618] mb-1.5">
+                                Diamond Rate / Carat
+                            </label>
+                            <div class="tde-input-wrap">
+                                <span class="tde-unit-prefix">₹</span>
+                                <input
+                                    type="number"
+                                    id="diamondRate"
+                                    min="0"
+                                    step="any"
+                                    inputmode="decimal"
+                                    oninput="saveAndCalculate()"
+                                    class="tde-input pl-2"
+                                    placeholder="0"
+                                >
+                                <span class="tde-unit-suffix">/ ct</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Diamond Weight Equivalent & Live Value Readout -->
+                    <div class="px-3.5 py-2.5 rounded-md bg-white border border-[#DCE2EC] space-y-1.5 tabular-nums">
+                        <div class="flex items-center justify-between gap-3">
+                            <div>
+                                <span class="block text-[10px] font-semibold uppercase tracking-wider text-[#64748B]">Diamond Value</span>
+                                <span id="diamondValueHelper" class="block text-[11px] text-[#475569] mt-0.5">0.00 ct &times; ₹0/ct</span>
+                            </div>
+                            <span id="diamondValueDisplay" class="text-sm font-semibold text-[#161618] whitespace-nowrap">₹0.00</span>
+                        </div>
+                        <div class="pt-1.5 border-t border-dashed border-[#E2E8F0] flex items-center justify-between text-[11px] text-[#64748B]">
+                            <span>Weight in Grams (1 ct = 0.2 g)</span>
+                            <span id="diamondWeightGramDisplay" class="font-medium text-[#334155]">0.000 gm</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- SECTION 4: CHARGES & DISCOUNT -->
+            <div class="tde-card p-5 sm:p-6">
+                <div class="flex items-center justify-between pb-3 mb-4 border-b border-[#EFECE6]">
+                    <div>
+                        <h2 class="text-[11px] font-semibold tracking-[0.18em] uppercase text-[#B5945B]">Charges &amp; Adjustments</h2>
+                        <p class="text-xs text-[#8A8A93] mt-0.5">Gold making rate, certification, hallmark &amp; discount</p>
+                    </div>
+                </div>
+
+                <div class="space-y-4">
+                    <!-- Making Charge Rate (₹ / gram) — Gold ONLY -->
+                    <div id="makingChargeFieldGroup">
+                        <label for="makingRate" class="block text-xs font-medium text-[#161618] mb-1.5">
+                            Making Charge Rate <span class="text-[#8A8A93] font-normal">(Gold Only &bull; Min 1g)</span>
+                        </label>
+                        <div class="tde-input-wrap">
+                            <span class="tde-unit-prefix">₹</span>
+                            <input
+                                type="number"
+                                id="makingRate"
+                                min="0"
+                                step="any"
+                                inputmode="decimal"
+                                oninput="saveAndCalculate()"
+                                class="tde-input pl-2"
+                                placeholder="1200"
+                            >
+                            <span class="tde-unit-suffix">/ gm</span>
+                        </div>
+                        <p id="makingChargeHelper" class="text-[11px] text-[#58585F] mt-1.5 tabular-nums"></p>
+                    </div>
+
+                    <!-- Hallmark Charge & IGI Certification Charge -->
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                        <div>
+                            <label for="hallmarkCharge" class="block text-xs font-medium text-[#161618] mb-1.5">
+                                Hallmark Charge
+                            </label>
+                            <div class="tde-input-wrap">
+                                <span class="tde-unit-prefix">₹</span>
+                                <input
+                                    type="number"
+                                    id="hallmarkCharge"
+                                    min="0"
+                                    step="any"
+                                    inputmode="decimal"
+                                    oninput="saveAndCalculate()"
+                                    class="tde-input pl-2"
+                                    placeholder="75"
+                                >
+                            </div>
+                        </div>
+
+                        <div>
+                            <label for="igiCharge" class="block text-xs font-medium text-[#161618] mb-1.5">
+                                IGI / Certification Charge
+                            </label>
+                            <div class="tde-input-wrap">
+                                <span class="tde-unit-prefix">₹</span>
+                                <input
+                                    type="number"
+                                    id="igiCharge"
+                                    min="0"
+                                    step="any"
+                                    inputmode="decimal"
+                                    oninput="saveAndCalculate()"
+                                    class="tde-input pl-2"
+                                    placeholder="400"
+                                >
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Additional Dynamic Charges (Charge Name + Amount + Delete) -->
+                    <div class="pt-4 border-t border-[#EFECE6]">
+                        <div class="flex items-center justify-between gap-2 mb-3">
+                            <div>
+                                <span class="block text-xs font-medium text-[#161618]">Additional Charges</span>
+                                <span class="text-[11px] text-[#8A8A93]">Stone setting, repair, special work, etc.</span>
+                            </div>
+                            <button
+                                type="button"
+                                onclick="addAddon()"
+                                class="shrink-0 inline-flex items-center gap-1 px-3 py-1.5 text-[11px] font-medium tracking-wider uppercase text-[#161618] bg-[#FAF8F5] hover:bg-[#F7F2E8] border border-[#D8CEBE] hover:border-[#B5945B] rounded-md transition-colors"
+                            >
+                                <svg class="w-3.5 h-3.5 text-[#B5945B]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"></path>
+                                </svg>
+                                Add Charge
+                            </button>
+                        </div>
+                        <div id="additionalChargesContainer" class="space-y-2.5"></div>
+                    </div>
+
+                    <!-- Discount -->
+                    <div class="pt-4 border-t border-[#EFECE6]">
+                        <label for="discount" class="block text-xs font-medium text-[#161618] mb-1.5">
+                            Discount <span class="text-[#8A8A93] font-normal">(Applied before GST)</span>
+                        </label>
+                        <div class="tde-input-wrap">
+                            <span class="tde-unit-prefix">₹</span>
+                            <input
+                                type="number"
+                                id="discount"
+                                min="0"
+                                step="any"
+                                inputmode="decimal"
+                                oninput="saveAndCalculate()"
+                                class="tde-input pl-2"
+                                placeholder="0"
+                            >
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- SECTION 5: OLD GOLD / EXCHANGE -->
+            <div class="rounded-[10px] border border-[#DFD9CE] bg-[#F6F5F2] p-5 sm:p-6">
+                <div class="flex items-center justify-between pb-3 mb-4 border-b border-[#E5DFD5]">
+                    <div>
+                        <h2 class="text-[11px] font-semibold tracking-[0.18em] uppercase text-[#58585F]">Old Gold / Exchange</h2>
+                        <p class="text-xs text-[#8A8A93] mt-0.5">Exchange credit deducted after GST</p>
+                    </div>
+                    <span class="text-[10px] font-medium tracking-wider uppercase px-2 py-0.5 rounded bg-white text-[#58585F] border border-[#E2DDD4]">
+                        Deduction
+                    </span>
+                </div>
+
+                <div class="space-y-4">
+                    <div>
+                        <label for="oldGold" class="block text-xs font-medium text-[#161618] mb-1.5">
+                            Old Gold Quantity
+                        </label>
+                        <div class="tde-input-wrap">
+                            <input
+                                type="number"
+                                id="oldGold"
+                                min="0"
+                                step="any"
+                                inputmode="decimal"
+                                oninput="saveAndCalculate()"
+                                class="tde-input"
+                                placeholder="0.000"
+                            >
+                            <span class="tde-unit-suffix">gm</span>
+                        </div>
+                        <div class="mt-2.5 flex items-center gap-2 text-[11px] text-[#58585F] bg-white/80 border border-[#E6E0D6] rounded-md px-3 py-1.5">
+                            <svg class="w-3.5 h-3.5 text-[#B5945B] shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+                            </svg>
+                            <span>GST is not applied on old gold</span>
+                        </div>
+                    </div>
+
+                    <div class="pt-1">
+                        <label class="inline-flex items-center gap-2.5 cursor-pointer select-none">
+                            <input
+                                type="checkbox"
+                                id="applyOldGoldDed"
+                                onchange="toggleOldGoldDedInput(); saveAndCalculate()"
+                                class="tde-checkbox"
+                            >
+                            <span class="text-xs font-medium text-[#161618]">Apply Old Gold Deduction</span>
+                        </label>
+
+                        <div id="oldGoldDedContainer" class="hidden mt-3">
+                            <label for="oldGoldDed" class="block text-xs font-medium text-[#58585F] mb-1.5">
+                                Old Gold Deduction Percentage
+                            </label>
+                            <div class="tde-input-wrap">
+                                <input
+                                    type="number"
+                                    id="oldGoldDed"
+                                    min="0"
+                                    step="any"
+                                    inputmode="decimal"
+                                    oninput="saveAndCalculate()"
+                                    class="tde-input"
+                                    placeholder="0"
+                                >
+                                <span class="tde-unit-suffix">%</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Live Old Gold Mini-Summary -->
+                    <div id="oldGoldLiveSummary" class="hidden pt-3.5 border-t border-[#E5DFD5] space-y-1.5 text-xs tabular-nums">
+                        <div class="flex justify-between text-[#58585F]">
+                            <span>Old Gold Value</span>
+                            <span id="ogLiveGross" class="font-medium text-[#161618]">₹0.00</span>
+                        </div>
+                        <div id="ogLiveDedRow" class="hidden flex justify-between text-[#B33A2E]">
+                            <span id="ogLiveDedLabel">Old Gold Deduction</span>
+                            <span id="ogLiveDedAmt" class="font-medium">-₹0.00</span>
+                        </div>
+                        <div class="flex justify-between pt-1.5 border-t border-dashed border-[#DDD6C9] font-semibold text-[#1D6846]">
+                            <span>Final Deduction (Exchange Credit)</span>
+                            <span id="ogLiveNet">-₹0.00</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- SECTION 6: TAX & DESKTOP EXPORT ACTIONS -->
+            <div class="tde-card p-5 sm:p-6">
+                <div class="flex items-center justify-between">
+                    <div>
+                        <h2 class="text-[11px] font-semibold tracking-[0.18em] uppercase text-[#B5945B]">Tax &amp; Export</h2>
+                        <p class="text-xs text-[#58585F] mt-0.5">
+                            Applicable Jewellery GST: <strong id="activeGstDisplay" class="text-[#161618] font-semibold">3%</strong>
+                        </p>
+                    </div>
+                    <button
+                        type="button"
+                        onclick="toggleAdmin()"
+                        class="text-[11px] font-medium text-[#8A8A93] hover:text-[#161618] underline underline-offset-4 transition-colors"
+                    >
+                        Configure
+                    </button>
+                </div>
+
+                <!-- Desktop Action Buttons -->
+                <div class="hidden md:grid grid-cols-4 gap-2.5 mt-4 pt-4 border-t border-[#EFECE6]">
+                    <button
+                        type="button"
+                        onclick="window.print()"
+                        class="flex flex-col items-center justify-center gap-1.5 py-3 px-2 bg-[#FAF8F5] hover:bg-[#F7F2E8] border border-[#E6E0D6] hover:border-[#B5945B] rounded-md transition-colors text-[#161618]"
+                    >
+                        <svg class="w-4 h-4 text-[#B5945B]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.6" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z"></path>
+                        </svg>
+                        <span class="text-[11px] font-medium tracking-wider uppercase">Print</span>
+                    </button>
+
+                    <button
+                        type="button"
+                        onclick="downloadPDF()"
+                        class="flex flex-col items-center justify-center gap-1.5 py-3 px-2 bg-[#FAF8F5] hover:bg-[#F7F2E8] border border-[#E6E0D6] hover:border-[#B5945B] rounded-md transition-colors text-[#161618]"
+                    >
+                        <svg class="w-4 h-4 text-[#B5945B]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.6" d="M7 21h10a2 2 0 002-2V9.414a1 1 0 00-.293-.707l-5.414-5.414A1 1 0 0012.586 3H7a2 2 0 00-2 2v14a2 2 0 002 2z"></path>
+                        </svg>
+                        <span class="text-[11px] font-medium tracking-wider uppercase">PDF</span>
+                    </button>
+
+                    <button
+                        type="button"
+                        onclick="downloadPNG()"
+                        class="flex flex-col items-center justify-center gap-1.5 py-3 px-2 bg-[#FAF8F5] hover:bg-[#F7F2E8] border border-[#E6E0D6] hover:border-[#B5945B] rounded-md transition-colors text-[#161618]"
+                    >
+                        <svg class="w-4 h-4 text-[#B5945B]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.6" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"></path>
+                        </svg>
+                        <span class="text-[11px] font-medium tracking-wider uppercase">Image</span>
+                    </button>
+
+                    <button
+                        type="button"
+                        onclick="shareReceipt()"
+                        class="flex flex-col items-center justify-center gap-1.5 py-3 px-2 bg-[#FAF8F5] hover:bg-[#F7F2E8] border border-[#E6E0D6] hover:border-[#B5945B] rounded-md transition-colors text-[#161618]"
+                    >
+                        <svg class="w-4 h-4 text-[#B5945B]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.6" d="M8.684 13.342C8.886 12.938 9 12.482 9 12c0-.482-.114-.938-.316-1.342m0 2.684a3 3 0 110-2.684m0 2.684l6.632 3.316m-6.632-6l6.632-3.316m0 0a3 3 0 105.367-2.684 3 3 0 00-5.367 2.684zm0 9.316a3 3 0 105.368 2.684 3 3 0 00-5.368-2.684z"></path>
+                        </svg>
+                        <span class="text-[11px] font-medium tracking-wider uppercase">Share</span>
+                    </button>
+                </div>
+            </div>
+        </section>
+
+        <!-- ==================================================================
+             RIGHT COLUMN: Live Estimate / Showroom Quotation Preview
+             ================================================================== -->
+        <section id="receiptColumn" class="lg:col-span-7 min-w-0 lg:sticky lg:top-24">
+            <div id="receipt" class="tde-receipt p-6 sm:p-10 md:p-11 text-[#161618]">
+
+                <!-- Document Header -->
+                <div class="text-center pb-5 mb-6 border-b border-[#E6E0D6]">
+                    <img
+                        src="logo.png"
+                        alt="The Diamond Expo Logo"
+                        onerror="this.onerror=null; this.src='data:image/svg+xml,%3Csvg xmlns=\'http://www.w3.org/2000/svg\' viewBox=\'0 0 100 100\'%3E%3Crect width=\'96\' height=\'96\' x=\'2\' y=\'2\' fill=\'%23FAF8F5\' rx=\'10\' stroke=\'%23B5945B\' stroke-width=\'2.5\'/%3E%3Cpolygon points=\'50,14 68,30 50,42 32,30\' fill=\'none\' stroke=\'%23B5945B\' stroke-width=\'2.2\'/%3E%3Ctext x=\'50%25\' y=\'68%25\' dominant-baseline=\'middle\' text-anchor=\'middle\' font-family=\'Georgia, serif\' font-size=\'24\' font-weight=\'600\' letter-spacing=\'2\' fill=\'%23161618\'%3ETDE%3C/text%3E%3C/svg%3E';"
+                        class="w-14 h-14 sm:w-16 sm:h-16 mx-auto mb-2.5 object-contain"
+                    >
+                    <p class="text-[10px] font-semibold tracking-[0.28em] uppercase text-[#B5945B]">TDE</p>
+                    <h2 class="font-serif-luxury text-2xl sm:text-3xl font-semibold tracking-[0.06em] text-[#161618] mt-0.5">
+                        THE DIAMOND EXPO
+                    </h2>
+                    <p class="text-[10px] sm:text-[11px] tracking-[0.2em] uppercase text-[#8A8A93] mt-1">
+                        Gold &bull; Diamond &bull; Platinum Jewellery
+                    </p>
+
+                    <div class="mt-4 inline-block px-3 py-1 border border-[#E6E0D6] rounded text-[10px] font-semibold tracking-[0.22em] uppercase text-[#58585F] bg-[#FAF8F5]">
+                        Jewellery Estimate
+                    </div>
+
+                    <!-- Estimate Metadata Bar -->
+                    <div class="grid grid-cols-2 sm:grid-cols-3 gap-3 mt-5 pt-4 border-t border-[#EFECE6] text-[11px] sm:text-xs text-[#58585F]">
+                        <div class="text-left">
+                            <span class="text-[10px] uppercase tracking-wider text-[#8A8A93] block">Estimate No.</span>
+                            <span id="receiptId" class="font-mono font-medium text-[#161618]"></span>
+                        </div>
+                        <div class="text-right sm:text-center">
+                            <span class="text-[10px] uppercase tracking-wider text-[#8A8A93] block">Item</span>
+                            <span id="receiptProductMeta" class="font-medium text-[#161618]"></span>
+                        </div>
+                        <div class="col-span-2 sm:col-span-1 text-left sm:text-right">
+                            <span class="text-[10px] uppercase tracking-wider text-[#8A8A93] block">Date &amp; Time</span>
+                            <span id="receiptDate" class="font-medium text-[#161618]"></span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Dynamic Calculation Breakdown -->
+                <div id="results" class="space-y-5 tabular-nums">
+                    <!-- Injected by JavaScript -->
+                </div>
+
+                <!-- Document Footer -->
+                <div class="mt-8 pt-5 border-t border-[#EFECE6] text-center">
+                    <p class="font-serif-luxury text-sm text-[#161618]">
+                        Thank you for choosing The Diamond Expo
+                    </p>
+                    <p class="text-[10px] tracking-[0.16em] uppercase text-[#8A8A93] mt-1">
+                        This is a computer generated estimate.
+                    </p>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <!-- ======================================================================
+         MOBILE BOTTOM ACTION BAR (Compact, Premium, Safe-Area Aware)
+         ====================================================================== -->
+    <nav class="no-print md:hidden fixed bottom-0 left-0 right-0 z-40 bg-white/95 backdrop-blur-md border-t border-[#E6E0D6] shadow-[0_-6px_20px_rgba(22,22,24,0.05)] px-3 pt-2.5 mobile-action-bar">
+        <div class="grid grid-cols-4 gap-2 max-w-md mx-auto">
+            <button
+                type="button"
+                onclick="window.print()"
+                class="flex flex-col items-center justify-center py-2 px-1 rounded-md bg-[#FAF8F5] active:bg-[#F7F2E8] border border-[#E6E0D6] text-[#161618] transition-colors"
+            >
+                <svg class="w-4 h-4 mb-1 text-[#B5945B]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.6" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z"></path>
+                </svg>
+                <span class="text-[10px] font-medium tracking-wider uppercase">Print</span>
+            </button>
+
+            <button
+                type="button"
+                onclick="downloadPDF()"
+                class="flex flex-col items-center justify-center py-2 px-1 rounded-md bg-[#FAF8F5] active:bg-[#F7F2E8] border border-[#E6E0D6] text-[#161618] transition-colors"
+            >
+                <svg class="w-4 h-4 mb-1 text-[#B5945B]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.6" d="M7 21h10a2 2 0 002-2V9.414a1 1 0 00-.293-.707l-5.414-5.414A1 1 0 0012.586 3H7a2 2 0 00-2 2v14a2 2 0 002 2z"></path>
+                </svg>
+                <span class="text-[10px] font-medium tracking-wider uppercase">PDF</span>
+            </button>
+
+            <button
+                type="button"
+                onclick="downloadPNG()"
+                class="flex flex-col items-center justify-center py-2 px-1 rounded-md bg-[#FAF8F5] active:bg-[#F7F2E8] border border-[#E6E0D6] text-[#161618] transition-colors"
+            >
+                <svg class="w-4 h-4 mb-1 text-[#B5945B]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.6" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"></path>
+                </svg>
+                <span class="text-[10px] font-medium tracking-wider uppercase">Image</span>
+            </button>
+
+            <button
+                type="button"
+                onclick="shareReceipt()"
+                class="flex flex-col items-center justify-center py-2 px-1 rounded-md bg-[#FAF8F5] active:bg-[#F7F2E8] border border-[#E6E0D6] text-[#161618] transition-colors"
+            >
+                <svg class="w-4 h-4 mb-1 text-[#B5945B]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.6" d="M8.684 13.342C8.886 12.938 9 12.482 9 12c0-.482-.114-.938-.316-1.342m0 2.684a3 3 0 110-2.684m0 2.684l6.632 3.316m-6.632-6l6.632-3.316m0 0a3 3 0 105.367-2.684 3 3 0 00-5.367 2.684zm0 9.316a3 3 0 105.368 2.684 3 3 0 00-5.368-2.684z"></path>
+                </svg>
+                <span class="text-[10px] font-medium tracking-wider uppercase">Share</span>
+            </button>
+        </div>
+    </nav>
+
+    <!-- ======================================================================
+         ADMIN PANEL — Right-Side Luxury Settings Drawer
+         ====================================================================== -->
+    <div
+        id="adminPanel"
+        onclick="handleAdminBackdropClick(event)"
+        class="no-print fixed inset-0 bg-[#161618]/40 backdrop-blur-[2px] hidden z-50 flex justify-end"
+    >
+        <div class="w-full max-w-sm bg-white h-full flex flex-col shadow-2xl border-l border-[#E6E0D6] animate-drawer">
+            <!-- Drawer Header -->
+            <div class="px-6 py-5 border-b border-[#EFECE6] flex items-center justify-between">
+                <div>
+                    <p class="text-[10px] font-semibold tracking-[0.2em] uppercase text-[#B5945B]">The Diamond Expo</p>
+                    <h3 class="font-serif-luxury text-xl font-semibold text-[#161618] mt-0.5">TDE Settings</h3>
+                </div>
+                <button
+                    type="button"
+                    onclick="toggleAdmin()"
+                    class="p-1.5 rounded-md text-[#8A8A93] hover:text-[#161618] hover:bg-[#FAF8F5] transition-colors"
+                    aria-label="Close Settings"
+                >
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M6 18L18 6M6 6l12 12"></path>
+                    </svg>
+                </button>
+            </div>
+
+            <!-- Drawer Body -->
+            <div class="p-6 flex-1 overflow-y-auto">
+                <!-- Password Protection Area -->
+                <div id="authArea" class="space-y-4">
+                    <div class="p-3.5 rounded-md bg-[#FAF8F5] border border-[#EFECE6]">
+                        <p class="text-xs text-[#58585F] leading-relaxed">
+                            Authorized showroom access only. Enter the administrator passcode to configure TDE tax and default rate settings.
+                        </p>
+                    </div>
+                    <div>
+                        <label for="adminPass" class="block text-xs font-medium text-[#161618] mb-1.5">
+                            Admin Password
+                        </label>
+                        <div class="tde-input-wrap">
+                            <input
+                                type="password"
+                                id="adminPass"
+                                class="tde-input pr-10"
+                                placeholder="Enter passcode"
+                                autocomplete="off"
+                            >
+                            <button
+                                type="button"
+                                onclick="togglePasswordVisibility()"
+                                class="px-3 text-[#8A8A93] hover:text-[#161618] transition-colors"
+                                aria-label="Toggle Password Visibility"
+                            >
+                                <svg id="eyeIcon" class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"></path>
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"></path>
+                                </svg>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Secured Store Configuration Controls -->
+                <div id="adminControls" class="hidden space-y-4">
+                    <div>
+                        <label for="setGst" class="block text-xs font-medium text-[#161618] mb-1.5">
+                            GST Rate
+                        </label>
+                        <div class="tde-input-wrap">
+                            <input type="number" id="setGst" min="0" step="any" inputmode="decimal" class="tde-input" placeholder="3">
+                            <span class="tde-unit-suffix">%</span>
+                        </div>
+                        <p class="text-[11px] text-[#8A8A93] mt-1">Applied to taxable amount (Gold, Diamond, Making &amp; Charges less Discount).</p>
+                    </div>
+
+                    <div>
+                        <label for="setDefaultMakingRate" class="block text-xs font-medium text-[#161618] mb-1.5">
+                            Default Making Charge (₹ / gram)
+                        </label>
+                        <div class="tde-input-wrap">
+                            <span class="tde-unit-prefix">₹</span>
+                            <input type="number" id="setDefaultMakingRate" min="0" step="any" inputmode="decimal" class="tde-input pl-2" placeholder="1200">
+                            <span class="tde-unit-suffix">/ gm</span>
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-2 gap-3">
+                        <div>
+                            <label for="setDefaultHallmark" class="block text-xs font-medium text-[#161618] mb-1.5">
+                                Default Hallmark
+                            </label>
+                            <div class="tde-input-wrap">
+                                <span class="tde-unit-prefix">₹</span>
+                                <input type="number" id="setDefaultHallmark" min="0" step="any" inputmode="decimal" class="tde-input pl-2" placeholder="75">
+                            </div>
+                        </div>
+
+                        <div>
+                            <label for="setDefaultIgi" class="block text-xs font-medium text-[#161618] mb-1.5">
+                                Default IGI Charge
+                            </label>
+                            <div class="tde-input-wrap">
+                                <span class="tde-unit-prefix">₹</span>
+                                <input type="number" id="setDefaultIgi" min="0" step="any" inputmode="decimal" class="tde-input pl-2" placeholder="400">
+                            </div>
+                        </div>
+                    </div>
+
+                    <div>
+                        <label for="setOldGoldDed" class="block text-xs font-medium text-[#161618] mb-1.5">
+                            Default Old Gold Deduction
+                        </label>
+                        <div class="tde-input-wrap">
+                            <input type="number" id="setOldGoldDed" min="0" step="any" inputmode="decimal" class="tde-input" placeholder="0">
+                            <span class="tde-unit-suffix">%</span>
+                        </div>
+                    </div>
+
+                    <div class="pt-4 border-t border-[#EFECE6] space-y-2.5">
+                        <button
+                            type="button"
+                            onclick="saveAdmin(false)"
+                            class="w-full py-3 px-4 bg-[#161618] hover:bg-[#2A2A2E] text-white text-xs font-medium tracking-[0.16em] uppercase rounded-md transition-colors"
+                        >
+                            Save Store Settings
+                        </button>
+                        <button
+                            type="button"
+                            onclick="saveAdmin(true)"
+                            class="w-full py-2.5 px-4 bg-[#FAF8F5] hover:bg-[#F7F2E8] border border-[#D8CEBE] text-[#161618] text-[11px] font-medium tracking-[0.14em] uppercase rounded-md transition-colors"
+                        >
+                            Save &amp; Apply Defaults Now
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Drawer Footer -->
+            <div class="px-6 py-4 border-t border-[#EFECE6] bg-[#FAF8F5] text-[10px] tracking-[0.14em] uppercase text-[#8A8A93] text-center">
+                TDE Showroom Utility
+            </div>
+        </div>
+    </div>
+
+    <!-- ======================================================================
+         TOAST NOTIFICATION
+         ====================================================================== -->
+    <div
+        id="toast"
+        class="no-print fixed top-5 left-1/2 -translate-x-1/2 bg-[#161618] text-white px-5 py-2.5 rounded-md shadow-xl transition-all duration-300 opacity-0 pointer-events-none z-[60] flex items-center gap-2.5 max-w-[90vw]"
+    >
+        <svg class="w-4 h-4 text-[#B5945B] shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path>
+        </svg>
+        <span id="toastMsg" class="text-xs font-medium tracking-wide"></span>
+    </div>
+
+    <!-- ======================================================================
+         APPLICATION LOGIC — TDE Gold & Diamond Calculation Engine
+         ====================================================================== -->
+    <script>
+        const ADMIN_SECRET = "1234";
+        const STORAGE_CONFIG_KEY = "tdeConfig";
+        const STORAGE_FORM_KEY = "tdeFormState_v2";
+
+        // --- Store Configuration Defaults ---
+        const configDefaults = {
+            gst: 3,
+            defaultMakingRate: 1200,
+            defaultHallmark: 75,
+            defaultIgi: 400,
+            oldGoldDeduction: 0
+        };
+        let config = { ...configDefaults };
+
+        try {
+            const storedConfig = localStorage.getItem(STORAGE_CONFIG_KEY);
+            if (storedConfig) {
+                const parsed = JSON.parse(storedConfig);
+                config = {
+                    gst: parsed.gst !== undefined ? parsed.gst : configDefaults.gst,
+                    defaultMakingRate: parsed.defaultMakingRate !== undefined ? parsed.defaultMakingRate : configDefaults.defaultMakingRate,
+                    defaultHallmark: parsed.defaultHallmark !== undefined ? parsed.defaultHallmark : configDefaults.defaultHallmark,
+                    defaultIgi: parsed.defaultIgi !== undefined ? parsed.defaultIgi : configDefaults.defaultIgi,
+                    oldGoldDeduction: parsed.oldGoldDeduction !== undefined ? parsed.oldGoldDeduction : configDefaults.oldGoldDeduction
+                };
+            }
+        } catch (e) {
+            console.warn("Could not load TDE config from localStorage", e);
+        }
+
+        // --- Estimate Form State ---
+        function getFreshFormDefaults() {
+            return {
+                jewelleryType: 'Gold + Diamond Jewellery',
+                productType: 'Ring',
+                goldPurity: '22K',
+                rate1g: '',
+                grossWeight: '',
+                otherStoneWeight: '',
+                qty: '', // Net Gold Weight
+                manualNetWeight: false,
+                diamondCarat: '',
+                diamondRate: '',
+                makingRate: config.defaultMakingRate !== undefined ? String(config.defaultMakingRate) : '',
+                hallmarkCharge: config.defaultHallmark !== undefined ? String(config.defaultHallmark) : '',
+                igiCharge: config.defaultIgi !== undefined ? String(config.defaultIgi) : '',
+                discount: '',
+                oldGold: '',
+                applyOldGoldDed: false,
+                oldGoldDed: config.oldGoldDeduction !== undefined ? String(config.oldGoldDeduction) : '0',
+                addons: [] // Array of { name: string, amount: string }
+            };
+        }
+
+        let formState = getFreshFormDefaults();
+
+        try {
+            const storedForm = localStorage.getItem(STORAGE_FORM_KEY);
+            if (storedForm) {
+                const parsedForm = JSON.parse(storedForm);
+                if (parsedForm.addons && Array.isArray(parsedForm.addons)) {
+                    parsedForm.addons = parsedForm.addons.map(a => {
+                        if (typeof a === 'object' && a !== null) {
+                            return { name: a.name || '', amount: a.amount !== undefined ? String(a.amount) : '' };
+                        }
+                        return { name: '', amount: String(a || '') };
+                    });
+                }
+                formState = { ...formState, ...parsedForm };
+            }
+        } catch (e) {
+            console.warn("Could not load TDE form state from localStorage", e);
+        }
+
+        // --- Formatting & UI Utilities ---
+        let toastTimer = null;
+        function showToast(message) {
+            const toast = document.getElementById('toast');
+            document.getElementById('toastMsg').innerText = message;
+            toast.classList.remove('opacity-0', 'pointer-events-none');
+            toast.classList.add('opacity-100');
+            if (toastTimer) clearTimeout(toastTimer);
+            toastTimer = setTimeout(() => {
+                toast.classList.remove('opacity-100');
+                toast.classList.add('opacity-0', 'pointer-events-none');
+            }, 3000);
+        }
+
+        // Exact 2-decimal currency formatter for line items & subtotals
+        function fmt(num) {
+            const val = Number(num) || 0;
+            const sign = val < 0 ? '-' : '';
+            return sign + '₹' + Math.abs(val).toLocaleString('en-IN', {
+                minimumFractionDigits: 2,
+                maximumFractionDigits: 2
+            });
+        }
+
+        // Clean whole-rupee formatter for rates & Grand Total
+        function fmtWhole(num) {
+            const val = Math.round(Number(num) || 0);
+            const sign = val < 0 ? '-' : '';
+            return sign + '₹' + Math.abs(val).toLocaleString('en-IN', {
+                minimumFractionDigits: 0,
+                maximumFractionDigits: 0
+            });
+        }
+
+        function fmtRate(num) {
+            const val = Number(num) || 0;
+            const hasDecimals = Math.abs(val % 1) > 0.0001;
+            return '₹' + Math.abs(val).toLocaleString('en-IN', {
+                minimumFractionDigits: hasDecimals ? 2 : 0,
+                maximumFractionDigits: 2
+            });
+        }
+
+        function fmtWt(num) {
+            return (Number(num) || 0).toLocaleString('en-IN', {
+                minimumFractionDigits: 3,
+                maximumFractionDigits: 3
+            }) + ' gm';
+        }
+
+        function fmtCt(num) {
+            return (Number(num) || 0).toLocaleString('en-IN', {
+                minimumFractionDigits: 2,
+                maximumFractionDigits: 3
+            }) + ' ct';
+        }
+
+        function escapeHtml(str) {
+            return String(str || '')
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;');
+        }
+
+        // --- Jewellery Type Visibility Logic ---
+        function getActiveSections(jewelleryType) {
+            switch (jewelleryType) {
+                case 'Gold Jewellery':
+                    return { showGold: true, showDiamond: false, isPlatinum: false };
+                case 'Diamond Jewellery':
+                    return { showGold: false, showDiamond: true, isPlatinum: false };
+                case 'Platinum Jewellery':
+                    return { showGold: true, showDiamond: true, isPlatinum: true };
+                case 'Gold + Diamond Jewellery':
+                default:
+                    return { showGold: true, showDiamond: true, isPlatinum: false };
+            }
+        }
+
+        function updateSectionVisibility() {
+            const type = document.getElementById('jewelleryType').value;
+            const { showGold, showDiamond, isPlatinum } = getActiveSections(type);
+
+            document.getElementById('goldDetailsSection').classList.toggle('hidden', !showGold);
+            document.getElementById('diamondDetailsSection').classList.toggle('hidden', !showDiamond);
+            document.getElementById('makingChargeFieldGroup').classList.toggle('hidden', !showGold);
+
+            // Adapt labels cleanly for Platinum vs Gold
+            const puritySelect = document.getElementById('goldPurity');
+            if (isPlatinum) {
+                document.getElementById('metalSectionTitle').innerText = 'Platinum Details';
+                document.getElementById('purityLabelText').innerText = 'Platinum Purity';
+                document.getElementById('rateLabelText').innerText = 'Platinum Rate Per Gram';
+                document.getElementById('netWeightLabelText').innerText = 'Net Platinum Weight';
+                if (!Array.from(puritySelect.options).some(o => o.value === 'PT950')) {
+                    const opt = document.createElement('option');
+                    opt.value = 'PT950';
+                    opt.text = 'PT950';
+                    puritySelect.appendChild(opt);
+                }
+            } else {
+                document.getElementById('metalSectionTitle').innerText = 'Gold Details';
+                document.getElementById('purityLabelText').innerText = 'Gold Purity';
+                document.getElementById('rateLabelText').innerText = 'Gold Rate Per Gram';
+                document.getElementById('netWeightLabelText').innerText = 'Net Gold Weight';
+                const ptOpt = Array.from(puritySelect.options).find(o => o.value === 'PT950');
+                if (ptOpt) {
+                    if (puritySelect.value === 'PT950') puritySelect.value = '22K';
+                    ptOpt.remove();
+                }
+            }
+        }
+
+        function handleJewelleryTypeChange() {
+            updateSectionVisibility();
+            if (!formState.manualNetWeight && parseFloat(document.getElementById('grossWeight').value) > 0) {
+                syncNetWeightFromGross(false);
+            } else {
+                saveAndCalculate();
+            }
+        }
+
+        // --- Automatic & Manual Net Gold Weight Logic ---
+        function computeAutoNetWeight() {
+            const gross = Math.max(0, parseFloat(document.getElementById('grossWeight').value) || 0);
+            const otherStone = Math.max(0, parseFloat(document.getElementById('otherStoneWeight').value) || 0);
+            const { showDiamond } = getActiveSections(document.getElementById('jewelleryType').value);
+            const dCarat = showDiamond ? Math.max(0, parseFloat(document.getElementById('diamondCarat').value) || 0) : 0;
+            const dWeightGm = dCarat * 0.2;
+
+            if (gross <= 0) return null;
+            return Math.max(0, +(gross - dWeightGm - otherStone).toFixed(3));
+        }
+
+        function handleWeightAutoCalc() {
+            formState.manualNetWeight = false;
+            syncNetWeightFromGross(false);
+        }
+
+        function handleDiamondCaratChange() {
+            const gross = parseFloat(document.getElementById('grossWeight').value) || 0;
+            if (gross > 0 && !formState.manualNetWeight) {
+                syncNetWeightFromGross(false);
+            } else {
+                saveAndCalculate();
+            }
+        }
+
+        function handleManualNetWeight() {
+            const gross = parseFloat(document.getElementById('grossWeight').value) || 0;
+            if (gross > 0) {
+                formState.manualNetWeight = true;
+            }
+            saveAndCalculate();
+        }
+
+        function syncNetWeightFromGross(notify = true) {
+            const autoNet = computeAutoNetWeight();
+            if (autoNet !== null) {
+                document.getElementById('qty').value = autoNet.toFixed(3);
+                formState.manualNetWeight = false;
+                if (notify) showToast('Net weight synced from Gross Weight');
+            }
+            saveAndCalculate();
+        }
+
+        // --- Admin Panel Controls ---
+        function toggleAdmin() {
+            const panel = document.getElementById('adminPanel');
+            panel.classList.toggle('hidden');
+
+            if (!panel.classList.contains('hidden')) {
+                const passInput = document.getElementById('adminPass');
+                passInput.value = '';
+                document.getElementById('adminControls').classList.add('hidden');
+                document.getElementById('authArea').classList.remove('hidden');
+                setTimeout(() => passInput.focus(), 60);
+            }
+        }
+
+        function handleAdminBackdropClick(event) {
+            if (event.target === document.getElementById('adminPanel')) {
+                toggleAdmin();
+            }
+        }
+
+        function togglePasswordVisibility() {
+            const input = document.getElementById('adminPass');
+            const icon = document.getElementById('eyeIcon');
+            if (input.type === "password") {
+                input.type = "text";
+                icon.innerHTML = `<path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M13.875 18.825A10.05 10.05 0 0112 19c-4.478 0-8.268-2.943-9.543-7a9.97 9.97 0 011.563-3.029m5.858.908a3 3 0 114.243 4.243M9.878 9.878l4.242 4.242M9.88 9.88l-3.29-3.29m7.532 7.532l3.29 3.29M3 3l3.59 3.59m0 0A9.953 9.953 0 0112 5c4.478 0 8.268 2.943 9.543 7a10.025 10.025 0 01-4.132 5.411m0 0L21 21"></path>`;
+            } else {
+                input.type = "password";
+                icon.innerHTML = `<path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"></path><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"></path>`;
+            }
+        }
+
+        document.getElementById('adminPass').addEventListener('input', (e) => {
+            if (e.target.value === ADMIN_SECRET) {
+                document.getElementById('authArea').classList.add('hidden');
+                document.getElementById('adminControls').classList.remove('hidden');
+
+                document.getElementById('setGst').value = config.gst;
+                document.getElementById('setDefaultMakingRate').value = config.defaultMakingRate;
+                document.getElementById('setDefaultHallmark').value = config.defaultHallmark;
+                document.getElementById('setDefaultIgi').value = config.defaultIgi;
+                document.getElementById('setOldGoldDed').value = config.oldGoldDeduction;
+            }
+        });
+
+        function saveAdmin(applyToCurrent = false) {
+            const pGst = parseFloat(document.getElementById('setGst').value);
+            const pMaking = parseFloat(document.getElementById('setDefaultMakingRate').value);
+            const pHallmark = parseFloat(document.getElementById('setDefaultHallmark').value);
+            const pIgi = parseFloat(document.getElementById('setDefaultIgi').value);
+            const pDed = parseFloat(document.getElementById('setOldGoldDed').value);
+
+            config = {
+                gst: !isNaN(pGst) && pGst >= 0 ? pGst : configDefaults.gst,
+                defaultMakingRate: !isNaN(pMaking) && pMaking >= 0 ? pMaking : configDefaults.defaultMakingRate,
+                defaultHallmark: !isNaN(pHallmark) && pHallmark >= 0 ? pHallmark : configDefaults.defaultHallmark,
+                defaultIgi: !isNaN(pIgi) && pIgi >= 0 ? pIgi : configDefaults.defaultIgi,
+                oldGoldDeduction: !isNaN(pDed) && pDed >= 0 ? pDed : configDefaults.oldGoldDeduction
+            };
+
+            if (applyToCurrent) {
+                document.getElementById('makingRate').value = config.defaultMakingRate;
+                document.getElementById('hallmarkCharge').value = config.defaultHallmark;
+                document.getElementById('igiCharge').value = config.defaultIgi;
+                document.getElementById('oldGoldDed').value = config.oldGoldDeduction;
+            }
+
+            try {
+                localStorage.setItem(STORAGE_CONFIG_KEY, JSON.stringify(config));
+                showToast(applyToCurrent ? 'Settings saved & applied to estimate' : 'TDE store settings updated');
+            } catch (e) {
+                showToast('Settings applied (storage unavailable)');
+            }
+
+            saveAndCalculate();
+            toggleAdmin();
+        }
+
+        // --- Reset Estimate ---
+        function resetEstimate() {
+            formState = getFreshFormDefaults();
+            document.getElementById('receiptId').innerText = generateReceiptId();
+            hydrateFormInputs();
+            renderAddons();
+            showToast('Estimate reset with TDE defaults');
+        }
+
+        // --- Old Gold Deduction Toggle ---
+        function toggleOldGoldDedInput() {
+            const isChecked = document.getElementById('applyOldGoldDed').checked;
+            document.getElementById('oldGoldDedContainer').classList.toggle('hidden', !isChecked);
+            formState.applyOldGoldDed = isChecked;
+        }
+
+        // --- Dynamic Additional Charges (Charge Name + Amount + Delete) ---
+        function renderAddons() {
+            const container = document.getElementById('additionalChargesContainer');
+            container.innerHTML = '';
+
+            if (formState.addons.length === 0) {
+                container.innerHTML = `
+                    <p class="text-[11px] text-[#8A8A93] italic">No additional charges added.</p>
+                `;
+            } else {
+                formState.addons.forEach((item, index) => {
+                    const row = document.createElement('div');
+                    row.className = 'grid grid-cols-12 gap-2 items-center';
+                    row.innerHTML = `
+                        <div class="col-span-6 tde-input-wrap">
+                            <input
+                                type="text"
+                                placeholder="e.g. Stone Setting"
+                                value="${escapeHtml(item.name)}"
+                                oninput="updateAddonName(${index}, this.value)"
+                                class="tde-input py-2 text-xs sm:text-sm"
+                            >
+                        </div>
+                        <div class="col-span-4 tde-input-wrap">
+                            <span class="tde-unit-prefix pl-2.5 text-xs">₹</span>
+                            <input
+                                type="number"
+                                min="0"
+                                step="any"
+                                inputmode="decimal"
+                                placeholder="0"
+                                value="${escapeHtml(item.amount)}"
+                                oninput="updateAddonAmount(${index}, this.value)"
+                                class="tde-input pl-1.5 pr-2 py-2 text-xs sm:text-sm"
+                            >
+                        </div>
+                        <div class="col-span-2 flex justify-end">
+                            <button
+                                type="button"
+                                onclick="removeAddon(${index})"
+                                class="w-full flex items-center justify-center py-2.5 rounded-md border border-[#E6E0D6] text-[#8A8A93] hover:text-[#B33A2E] hover:border-[#E5B8B3] hover:bg-[#FDF6F5] transition-colors"
+                                title="Remove charge"
+                                aria-label="Remove charge ${index + 1}"
+                            >
+                                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.7" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path>
+                                </svg>
+                            </button>
+                        </div>
+                    `;
+                    container.appendChild(row);
+                });
+            }
+
+            saveAndCalculate();
+        }
+
+        function addAddon() {
+            formState.addons.push({ name: '', amount: '' });
+            renderAddons();
+        }
+
+        function removeAddon(index) {
+            formState.addons.splice(index, 1);
+            renderAddons();
+        }
+
+        function updateAddonName(index, value) {
+            if (formState.addons[index]) {
+                formState.addons[index].name = value;
+                saveAndCalculate();
+            }
+        }
+
+        function updateAddonAmount(index, value) {
+            if (formState.addons[index]) {
+                formState.addons[index].amount = value;
+                saveAndCalculate();
+            }
+        }
+
+        // --- Core Estimate Calculation Engine ---
+        function generateReceiptId() {
+            const date = new Date();
+            const yyyy = date.getFullYear();
+            const mm = String(date.getMonth() + 1).padStart(2, '0');
+            const dd = String(date.getDate()).padStart(2, '0');
+            const random = Math.floor(1000 + Math.random() * 9000);
+            return `TDE-${yyyy}${mm}${dd}-${random}`;
+        }
+
+        function saveAndCalculate() {
+            formState = {
+                jewelleryType: document.getElementById('jewelleryType').value,
+                productType: document.getElementById('productType').value,
+                goldPurity: document.getElementById('goldPurity').value,
+                rate1g: document.getElementById('rate1g').value,
+                grossWeight: document.getElementById('grossWeight').value,
+                otherStoneWeight: document.getElementById('otherStoneWeight').value,
+                qty: document.getElementById('qty').value,
+                manualNetWeight: formState.manualNetWeight,
+                diamondCarat: document.getElementById('diamondCarat').value,
+                diamondRate: document.getElementById('diamondRate').value,
+                makingRate: document.getElementById('makingRate').value,
+                hallmarkCharge: document.getElementById('hallmarkCharge').value,
+                igiCharge: document.getElementById('igiCharge').value,
+                discount: document.getElementById('discount').value,
+                oldGold: document.getElementById('oldGold').value,
+                applyOldGoldDed: document.getElementById('applyOldGoldDed').checked,
+                oldGoldDed: document.getElementById('oldGoldDed').value,
+                addons: formState.addons
+            };
+
+            try {
+                localStorage.setItem(STORAGE_FORM_KEY, JSON.stringify(formState));
+            } catch (e) {}
+
+            calculate();
+        }
+
+        function calculate() {
+            const { showGold, showDiamond, isPlatinum } = getActiveSections(formState.jewelleryType);
+            const metalName = isPlatinum ? 'Platinum' : 'Gold';
+
+            // Parse raw inputs safely
+            const rate1g = Math.max(0, parseFloat(formState.rate1g) || 0);
+            const grossWt = Math.max(0, parseFloat(formState.grossWeight) || 0);
+            const otherStoneWt = Math.max(0, parseFloat(formState.otherStoneWeight) || 0);
+            const netGoldWeight = showGold ? Math.max(0, parseFloat(formState.qty) || 0) : 0;
+
+            const diamondCarat = showDiamond ? Math.max(0, parseFloat(formState.diamondCarat) || 0) : 0;
+            const diamondRate = showDiamond ? Math.max(0, parseFloat(formState.diamondRate) || 0) : 0;
+
+            const makingRatePerGram = showGold ? Math.max(0, parseFloat(formState.makingRate) || 0) : 0;
+            const hallmarkCharge = Math.max(0, parseFloat(formState.hallmarkCharge) || 0);
+            const igiCharge = Math.max(0, parseFloat(formState.igiCharge) || 0);
+            const discount = Math.max(0, parseFloat(formState.discount) || 0);
+
+            const oldGoldQty = Math.max(0, parseFloat(formState.oldGold) || 0);
+            const isDedApplied = formState.applyOldGoldDed;
+            const oldGoldDedPct = isDedApplied ? Math.max(0, parseFloat(formState.oldGoldDed) || 0) : 0;
+
+            // Update active GST display
+            document.getElementById('activeGstDisplay').innerText = `${config.gst}%`;
+
+            // ==================================================================
+            // EXACT TDE CALCULATION ENGINE
+            // ==================================================================
+            // 1. Diamond Weight in Grams (1 ct = 0.2 g) & Diamond Value (NO Making Charge)
+            const diamondWeightGram = diamondCarat * 0.2;
+            const diamondValue = diamondCarat * diamondRate;
+
+            // 2. Gold Value = Net Gold Weight × Gold Rate Per Gram
+            const goldValue = netGoldWeight * rate1g;
+
+            // 3. Making Charge (Applies ONLY to Gold; Minimum 1g rule when weight > 0 and <= 1g)
+            const billableMakingWeight = netGoldWeight > 0 ? Math.max(netGoldWeight, 1) : 0;
+            const isMinimumMakingApplied = netGoldWeight > 0 && netGoldWeight <= 1;
+            const makingCharge = billableMakingWeight * makingRatePerGram;
+
+            // 4. Additional Charges
+            let additionalChargesTotal = 0;
+            let addonsReceiptHtml = '';
+            let addonIndex = 0;
+            formState.addons.forEach(item => {
+                const amt = Math.max(0, parseFloat(item.amount) || 0);
+                if (amt > 0) {
+                    addonIndex++;
+                    additionalChargesTotal += amt;
+                    const label = item.name && item.name.trim() ? escapeHtml(item.name.trim()) : `Additional Charge #${addonIndex}`;
+                    addonsReceiptHtml += `
+                        <div class="flex justify-between items-center gap-4 text-xs text-[#58585F]">
+                            <span>${label}</span>
+                            <span class="font-medium text-[#161618] whitespace-nowrap">${fmt(amt)}</span>
+                        </div>
+                    `;
+                }
+            });
+
+            // 5. Subtotal = Gold Value + Diamond Value + Making Charge + Hallmark + IGI + Additional Charges
+            const subtotal = goldValue + diamondValue + makingCharge + hallmarkCharge + igiCharge + additionalChargesTotal;
+
+            // 6. Discount & Taxable Amount
+            const appliedDiscount = Math.min(discount, subtotal);
+            const taxableAmount = Math.max(0, subtotal - appliedDiscount);
+
+            // 7. GST
+            const gstAmt = taxableAmount * (config.gst / 100);
+            const totalAfterGst = taxableAmount + gstAmt;
+
+            // 8. Old Gold Exchange Deduction (GST is NOT applied on old gold)
+            const grossOldGoldVal = oldGoldQty * rate1g;
+            const oldGoldDeductionAmt = isDedApplied ? grossOldGoldVal * (oldGoldDedPct / 100) : 0;
+            const netOldGoldCredit = grossOldGoldVal - oldGoldDeductionAmt;
+
+            // 9. Round Off & Grand Total
+            const exactPayable = totalAfterGst - netOldGoldCredit;
+            const grandTotal = Math.round(exactPayable);
+            const roundOff = grandTotal - exactPayable;
+
+            // ==================================================================
+            // UPDATE INLINE HELPERS IN LEFT PANEL
+            // ==================================================================
+            // Net Weight helper
+            const netWtHelperEl = document.getElementById('netWeightHelper');
+            const recalcBtn = document.getElementById('recalcNetWtBtn');
+            if (grossWt > 0) {
+                const autoCalc = Math.max(0, +(grossWt - diamondWeightGram - otherStoneWt).toFixed(3));
+                const isManualDiff = Math.abs(netGoldWeight - autoCalc) > 0.0005;
+                recalcBtn.classList.toggle('hidden', !isManualDiff);
+                netWtHelperEl.innerText = isManualDiff
+                    ? `Manual override active (Auto: ${fmtWt(grossWt)} − ${fmtWt(diamondWeightGram)}${otherStoneWt > 0 ? ` − ${fmtWt(otherStoneWt)}` : ''} = ${fmtWt(autoCalc)})`
+                    : `Auto: ${fmtWt(grossWt)} Gross − ${fmtWt(diamondWeightGram)} Diamond${otherStoneWt > 0 ? ` − ${fmtWt(otherStoneWt)} Stone` : ''} = ${fmtWt(autoCalc)}`;
+            } else {
+                recalcBtn.classList.add('hidden');
+                netWtHelperEl.innerText = 'Enter Net Weight directly, or enter Gross Weight above to auto-deduct diamond weight.';
+            }
+
+            // Gold Value readout
+            document.getElementById('goldValueDisplay').innerText = fmt(goldValue);
+            document.getElementById('goldValueHelper').innerText = `${fmtWt(netGoldWeight)} × ${fmtRate(rate1g)}/gm`;
+
+            // Diamond Value readout
+            document.getElementById('diamondValueDisplay').innerText = fmt(diamondValue);
+            document.getElementById('diamondValueHelper').innerText = `${fmtCt(diamondCarat)} × ${fmtRate(diamondRate)}/ct`;
+            document.getElementById('diamondWeightGramDisplay').innerText = fmtWt(diamondWeightGram);
+
+            // Making Charge helper
+            const makingHelperText = netGoldWeight > 0
+                ? (isMinimumMakingApplied
+                    ? `Minimum 1.000 gm × ${fmtRate(makingRatePerGram)}/gm = ${fmt(makingCharge)}`
+                    : `${fmtWt(netGoldWeight)} × ${fmtRate(makingRatePerGram)}/gm = ${fmt(makingCharge)}`)
+                : 'Enter Net Gold Weight to calculate making charge.';
+            document.getElementById('makingChargeHelper').innerText = makingHelperText;
+
+            // Old Gold live summary
+            const ogSummaryBox = document.getElementById('oldGoldLiveSummary');
+            if (oldGoldQty > 0) {
+                ogSummaryBox.classList.remove('hidden');
+                document.getElementById('ogLiveGross').innerText = fmt(grossOldGoldVal);
+                document.getElementById('ogLiveNet').innerText = '-' + fmt(netOldGoldCredit);
+                const ogDedRow = document.getElementById('ogLiveDedRow');
+                if (isDedApplied && oldGoldDedPct > 0) {
+                    ogDedRow.classList.remove('hidden');
+                    document.getElementById('ogLiveDedLabel').innerText = `Old Gold Deduction (${oldGoldDedPct}%)`;
+                    document.getElementById('ogLiveDedAmt').innerText = '-' + fmt(oldGoldDeductionAmt);
+                } else {
+                    ogDedRow.classList.add('hidden');
+                }
+            } else {
+                ogSummaryBox.classList.add('hidden');
+            }
+
+            // ==================================================================
+            // UPDATE RECEIPT HEADER METADATA
+            // ==================================================================
+            const now = new Date();
+            document.getElementById('receiptDate').innerText = now.toLocaleDateString('en-IN', {
+                day: '2-digit',
+                month: 'short',
+                year: 'numeric',
+                hour: '2-digit',
+                minute: '2-digit'
+            });
+
+            const receiptIdEl = document.getElementById('receiptId');
+            if (!receiptIdEl.innerText) {
+                receiptIdEl.innerText = generateReceiptId();
+            }
+
+            const purityBadge = showGold ? ` (${formState.goldPurity})` : '';
+            document.getElementById('receiptProductMeta').innerText = `${formState.productType} • ${formState.jewelleryType.replace(' Jewellery', '')}${purityBadge}`;
+
+            // ==================================================================
+            // RENDER FULL TRANSPARENT ESTIMATE BREAKDOWN
+            // ==================================================================
+            const makingExplanation = isMinimumMakingApplied
+                ? `Minimum 1 gm &times; ${fmtRate(makingRatePerGram)}/gm`
+                : `${fmtWt(billableMakingWeight)} &times; ${fmtRate(makingRatePerGram)}/gm`;
+
+            const roundOffFormatted = Math.abs(roundOff) < 0.005
+                ? '₹0.00'
+                : `${roundOff > 0 ? '+' : '-'}${fmt(Math.abs(roundOff))}`;
+
+            document.getElementById('results').innerHTML = `
+                <!-- 1. GOLD / METAL VALUATION -->
+                ${showGold ? `
+                <div>
+                    <h4 class="text-[10px] font-semibold uppercase tracking-[0.2em] text-[#B5945B] pb-1.5 mb-2.5 border-b border-[#EFECE6]">
+                        ${metalName} Details (${escapeHtml(formState.goldPurity)})
+                    </h4>
+                    <div class="space-y-2 text-[13px] sm:text-sm">
+                        ${grossWt > 0 ? `
+                        <div class="flex justify-between items-center gap-4 text-xs text-[#58585F]">
+                            <span>Gross Weight</span>
+                            <span class="whitespace-nowrap">${fmtWt(grossWt)}</span>
+                        </div>
+                        ` : ''}
+                        ${otherStoneWt > 0 ? `
+                        <div class="flex justify-between items-center gap-4 text-xs text-[#58585F]">
+                            <span>Other Stone Weight</span>
+                            <span class="whitespace-nowrap">-${fmtWt(otherStoneWt)}</span>
+                        </div>
+                        ` : ''}
+                        <div class="flex justify-between items-center gap-4">
+                            <span class="text-[#58585F]">Net ${metalName} Weight</span>
+                            <span class="font-medium text-[#161618] whitespace-nowrap">${fmtWt(netGoldWeight)}</span>
+                        </div>
+                        <div class="flex justify-between items-center gap-4 text-xs text-[#58585F]">
+                            <span>${metalName} Rate per Gram</span>
+                            <span class="whitespace-nowrap">${fmtRate(rate1g)} / gm</span>
+                        </div>
+                        <div class="flex justify-between items-start gap-4 pt-1.5 border-t border-dashed border-[#EFECE6]">
+                            <div>
+                                <span class="font-medium text-[#161618] block">${metalName} Value</span>
+                                <span class="text-[11px] text-[#8A8A93]">${fmtWt(netGoldWeight)} &times; ${fmtRate(rate1g)}/gm</span>
+                            </div>
+                            <span class="font-semibold text-[#161618] whitespace-nowrap">${fmt(goldValue)}</span>
+                        </div>
+                    </div>
+                </div>
+                ` : ''}
+
+                <!-- 2. DIAMOND VALUATION -->
+                ${showDiamond ? `
+                <div class="p-3.5 rounded-md bg-[#F4F6F9] border border-[#DCE2EC]">
+                    <div class="flex items-center justify-between pb-1.5 mb-2.5 border-b border-[#DCE2EC]">
+                        <h4 class="text-[10px] font-semibold uppercase tracking-[0.2em] text-[#475569]">
+                            Diamond Details
+                        </h4>
+                        <span class="text-[10px] uppercase tracking-wider text-[#64748B]">No Making Charge</span>
+                    </div>
+                    <div class="space-y-2 text-[13px] sm:text-sm">
+                        <div class="flex justify-between items-center gap-4">
+                            <span class="text-[#475569]">Diamond Weight</span>
+                            <span class="font-medium text-[#161618] whitespace-nowrap">${fmtCt(diamondCarat)} <span class="text-xs text-[#64748B]">(${fmtWt(diamondWeightGram)})</span></span>
+                        </div>
+                        <div class="flex justify-between items-center gap-4 text-xs text-[#475569]">
+                            <span>Diamond Rate per Carat</span>
+                            <span class="whitespace-nowrap">${fmtRate(diamondRate)} / ct</span>
+                        </div>
+                        <div class="flex justify-between items-start gap-4 pt-1.5 border-t border-dashed border-[#CBD4E1]">
+                            <div>
+                                <span class="font-medium text-[#161618] block">Diamond Value</span>
+                                <span class="text-[11px] text-[#64748B]">${fmtCt(diamondCarat)} &times; ${fmtRate(diamondRate)}/ct</span>
+                            </div>
+                            <span class="font-semibold text-[#161618] whitespace-nowrap">${fmt(diamondValue)}</span>
+                        </div>
+                    </div>
+                </div>
+                ` : ''}
+
+                <!-- 3. CHARGES BREAKDOWN -->
+                <div>
+                    <h4 class="text-[10px] font-semibold uppercase tracking-[0.2em] text-[#B5945B] pb-1.5 mb-2.5 border-b border-[#EFECE6]">
+                        Making &amp; Charges
+                    </h4>
+                    <div class="space-y-2 text-[13px] sm:text-sm">
+                        ${showGold ? `
+                        <div class="flex justify-between items-start gap-4">
+                            <div>
+                                <span class="text-[#58585F] block">Making Charge (${metalName} Only)</span>
+                                <span class="text-[11px] text-[#8A8A93]">${netGoldWeight > 0 ? makingExplanation : '₹0.00'}</span>
+                            </div>
+                            <span class="font-medium text-[#161618] whitespace-nowrap">${fmt(makingCharge)}</span>
+                        </div>
+                        ` : ''}
+                        ${igiCharge > 0 ? `
+                        <div class="flex justify-between items-center gap-4">
+                            <span class="text-[#58585F]">IGI / Certification Charge</span>
+                            <span class="font-medium text-[#161618] whitespace-nowrap">${fmt(igiCharge)}</span>
+                        </div>
+                        ` : ''}
+                        ${hallmarkCharge > 0 ? `
+                        <div class="flex justify-between items-center gap-4">
+                            <span class="text-[#58585F]">Hallmark Charge</span>
+                            <span class="font-medium text-[#161618] whitespace-nowrap">${fmt(hallmarkCharge)}</span>
+                        </div>
+                        ` : ''}
+                        ${additionalChargesTotal > 0 ? `
+                        <div class="pt-1.5 space-y-1.5 border-t border-dashed border-[#EFECE6]">
+                            ${addonsReceiptHtml}
+                            <div class="flex justify-between items-center gap-4 text-[13px]">
+                                <span class="text-[#58585F]">Total Additional Charges</span>
+                                <span class="font-medium text-[#161618] whitespace-nowrap">${fmt(additionalChargesTotal)}</span>
+                            </div>
+                        </div>
+                        ` : ''}
+                    </div>
+                </div>
+
+                <!-- 4. OLD GOLD EXCHANGE (If Applicable) -->
+                ${oldGoldQty > 0 ? `
+                <div class="p-3.5 rounded-md bg-[#F6F5F2] border border-[#E6E0D6]">
+                    <h4 class="text-[10px] font-semibold uppercase tracking-[0.2em] text-[#58585F] pb-1.5 mb-2 border-b border-[#E5DFD5]">
+                        Old Gold Exchange (No GST)
+                    </h4>
+                    <div class="space-y-1.5 text-[13px] sm:text-sm">
+                        <div class="flex justify-between items-center gap-4 text-xs text-[#58585F]">
+                            <span>Old Gold Quantity &times; Rate</span>
+                            <span class="whitespace-nowrap">${fmtWt(oldGoldQty)} &times; ${fmtRate(rate1g)}/gm</span>
+                        </div>
+                        <div class="flex justify-between items-center gap-4">
+                            <span class="text-[#58585F]">Old Gold Value</span>
+                            <span class="font-medium text-[#161618] whitespace-nowrap">${fmt(grossOldGoldVal)}</span>
+                        </div>
+                        ${isDedApplied && oldGoldDedPct > 0 ? `
+                        <div class="flex justify-between items-center gap-4 text-xs text-[#B33A2E]">
+                            <span>Old Gold Deduction (${oldGoldDedPct}%)</span>
+                            <span class="font-medium whitespace-nowrap">-${fmt(oldGoldDeductionAmt)}</span>
+                        </div>
+                        ` : ''}
+                        <div class="flex justify-between items-center gap-4 pt-1.5 border-t border-dashed border-[#D8D1C5] text-[#1D6846] font-semibold">
+                            <span>Net Old Gold Credit</span>
+                            <span class="whitespace-nowrap">-${fmt(netOldGoldCredit)}</span>
+                        </div>
+                    </div>
+                </div>
+                ` : ''}
+
+                <!-- 5. FINAL TAX & ESTIMATE SUMMARY -->
+                <div class="pt-1">
+                    <h4 class="text-[10px] font-semibold uppercase tracking-[0.2em] text-[#B5945B] pb-1.5 mb-2.5 border-b border-[#EFECE6]">
+                        Tax &amp; Estimate Summary
+                    </h4>
+                    <div class="space-y-2 text-[13px] sm:text-sm mb-4">
+                        <div class="flex justify-between items-center gap-4">
+                            <span class="font-medium text-[#161618]">Subtotal</span>
+                            <span class="font-semibold text-[#161618] whitespace-nowrap">${fmt(subtotal)}</span>
+                        </div>
+                        ${appliedDiscount > 0 ? `
+                        <div class="flex justify-between items-center gap-4 text-[#1D6846]">
+                            <span>Less: Discount</span>
+                            <span class="font-medium whitespace-nowrap">-${fmt(appliedDiscount)}</span>
+                        </div>
+                        <div class="flex justify-between items-center gap-4 text-xs text-[#58585F]">
+                            <span>Taxable Amount</span>
+                            <span class="font-medium text-[#161618] whitespace-nowrap">${fmt(taxableAmount)}</span>
+                        </div>
+                        ` : ''}
+                        <div class="flex justify-between items-center gap-4">
+                            <span class="text-[#58585F]">GST (${config.gst}%)</span>
+                            <span class="font-medium text-[#161618] whitespace-nowrap">${fmt(gstAmt)}</span>
+                        </div>
+                        ${oldGoldQty > 0 ? `
+                        <div class="flex justify-between items-center gap-4 text-[#1D6846]">
+                            <span>Less: Old Gold Exchange</span>
+                            <span class="font-medium whitespace-nowrap">-${fmt(netOldGoldCredit)}</span>
+                        </div>
+                        ` : ''}
+                        <div class="flex justify-between items-center gap-4 text-xs text-[#8A8A93]">
+                            <span>Round Off</span>
+                            <span class="whitespace-nowrap">${roundOffFormatted}</span>
+                        </div>
+                    </div>
+
+                    <!-- Grand Total Highlight -->
+                    <div class="tde-grand-total px-5 py-4 flex justify-between items-center gap-4">
+                        <div>
+                            <span class="block text-[10px] font-semibold uppercase tracking-[0.2em] text-[#8A8A93]">Grand Total</span>
+                            <span class="block text-xs font-medium text-[#161618] mt-0.5">Net Payable Amount</span>
+                        </div>
+                        <span class="font-serif-luxury text-2xl sm:text-3xl font-semibold text-[#161618] whitespace-nowrap">
+                            ${fmtWhole(grandTotal)}
+                        </span>
+                    </div>
+                </div>
+            `;
+        }
+
+        // --- Export, Print & Share Functions (Preserved) ---
+        function getFilenameStr() {
+            const d = new Date();
+            const pad = n => String(n).padStart(2, '0');
+            return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}_${pad(d.getHours())}-${pad(d.getMinutes())}`;
+        }
+
+        async function waitForAssets(element) {
+            await document.fonts.ready;
+            const images = element.querySelectorAll('img');
+            const promises = Array.from(images).map(img => {
+                if (img.complete) return Promise.resolve();
+                return new Promise(resolve => {
+                    img.onload = resolve;
+                    img.onerror = resolve;
+                });
+            });
+            await Promise.all(promises);
+            await new Promise(r => setTimeout(r, 200));
+        }
+
+        async function captureCanvas(element) {
+            await waitForAssets(element);
+
+            const currentScrollY = window.scrollY;
+            window.scrollTo(0, 0);
+
+            try {
+                const canvas = await html2canvas(element, {
+                    scale: 2,
+                    useCORS: true,
+                    backgroundColor: '#FFFFFF',
+                    scrollX: 0,
+                    scrollY: 0,
+                    windowWidth: document.documentElement.offsetWidth,
+                    windowHeight: document.documentElement.offsetHeight
+                });
+                return canvas;
+            } finally {
+                window.scrollTo(0, currentScrollY);
+            }
+        }
+
+        async function downloadPDF() {
+            try {
+                showToast('Preparing PDF estimate...');
+                const element = document.getElementById('receipt');
+                const canvas = await captureCanvas(element);
+
+                const imgData = canvas.toDataURL('image/jpeg', 1.0);
+                const { jsPDF } = window.jspdf;
+                const pdf = new jsPDF('p', 'mm', 'a4');
+
+                const pdfWidth = pdf.internal.pageSize.getWidth();
+                const pdfHeight = pdf.internal.pageSize.getHeight();
+
+                const margin = 10;
+                const maxImgWidth = pdfWidth - (margin * 2);
+                const maxImgHeight = pdfHeight - (margin * 2);
+
+                const imgRatio = canvas.width / canvas.height;
+                let finalWidth = maxImgWidth;
+                let finalHeight = finalWidth / imgRatio;
+
+                if (finalHeight > maxImgHeight) {
+                    finalHeight = maxImgHeight;
+                    finalWidth = finalHeight * imgRatio;
+                }
+
+                const x = (pdfWidth - finalWidth) / 2;
+                const y = margin;
+
+                pdf.addImage(imgData, 'JPEG', x, y, finalWidth, finalHeight);
+                pdf.save(`TDE_Estimate_${getFilenameStr()}.pdf`);
+                showToast('PDF downloaded successfully');
+            } catch (err) {
+                console.error('PDF Export Error:', err);
+                showToast('Failed to generate PDF. Please try again.');
+            }
+        }
+
+        async function downloadPNG() {
+            try {
+                showToast('Preparing estimate image...');
+                const element = document.getElementById('receipt');
+                const originalCanvas = await captureCanvas(element);
+
+                const targetRatio = 4 / 5;
+                const origW = originalCanvas.width;
+                const origH = originalCanvas.height;
+                const origRatio = origW / origH;
+
+                let finalW, finalH;
+                if (origRatio > targetRatio) {
+                    finalW = origW;
+                    finalH = finalW / targetRatio;
+                } else {
+                    finalH = origH;
+                    finalW = finalH * targetRatio;
+                }
+
+                const padScale = 1.04;
+                const paddedW = finalW * padScale;
+                const paddedH = finalH * padScale;
+
+                const wrapperCanvas = document.createElement('canvas');
+                wrapperCanvas.width = paddedW;
+                wrapperCanvas.height = paddedH;
+                const ctx = wrapperCanvas.getContext('2d');
+
+                ctx.fillStyle = '#FFFFFF';
+                ctx.fillRect(0, 0, paddedW, paddedH);
+
+                const dx = (paddedW - origW) / 2;
+                const dy = (paddedH - origH) / 2;
+                ctx.drawImage(originalCanvas, dx, dy);
+
+                const link = document.createElement('a');
+                link.download = `TDE_Estimate_${getFilenameStr()}.png`;
+                link.href = wrapperCanvas.toDataURL('image/png', 1.0);
+                link.click();
+                showToast('Image downloaded successfully');
+            } catch (err) {
+                console.error('Image Export Error:', err);
+                showToast('Failed to generate image. Please try again.');
+            }
+        }
+
+        async function shareReceipt() {
+            if (navigator.share) {
+                try {
+                    showToast('Preparing estimate for sharing...');
+                    const element = document.getElementById('receipt');
+                    const canvas = await captureCanvas(element);
+
+                    canvas.toBlob(async (blob) => {
+                        if (!blob) {
+                            showToast('Unable to prepare image for sharing.');
+                            return;
+                        }
+                        const file = new File([blob], `TDE_Estimate_${getFilenameStr()}.png`, { type: 'image/png' });
+                        const shareData = {
+                            title: 'The Diamond Expo (TDE) — Jewellery Estimate',
+                            text: 'Please find attached your jewellery estimate from The Diamond Expo.',
+                            files: [file]
+                        };
+
+                        if (navigator.canShare && navigator.canShare(shareData)) {
+                            await navigator.share(shareData);
+                        } else {
+                            showToast('Direct file sharing is not supported on this device.');
+                        }
+                    }, 'image/png');
+                } catch (err) {
+                    if (err && err.name !== 'AbortError') {
+                        console.error('Error sharing:', err);
+                        showToast('Failed to share estimate.');
+                    }
+                }
+            } else {
+                showToast('Web Share API is not supported on this browser.');
+            }
+        }
+
+        // --- Hydrate Inputs & Initialize ---
+        function hydrateFormInputs() {
+            document.getElementById('jewelleryType').value = formState.jewelleryType || 'Gold + Diamond Jewellery';
+            updateSectionVisibility();
+            document.getElementById('productType').value = formState.productType || 'Ring';
+            document.getElementById('goldPurity').value = formState.goldPurity || '22K';
+            document.getElementById('rate1g').value = formState.rate1g || '';
+            document.getElementById('grossWeight').value = formState.grossWeight || '';
+            document.getElementById('otherStoneWeight').value = formState.otherStoneWeight || '';
+            document.getElementById('qty').value = formState.qty || '';
+            document.getElementById('diamondCarat').value = formState.diamondCarat || '';
+            document.getElementById('diamondRate').value = formState.diamondRate || '';
+            document.getElementById('makingRate').value = formState.makingRate !== undefined ? formState.makingRate : '';
+            document.getElementById('hallmarkCharge').value = formState.hallmarkCharge !== undefined ? formState.hallmarkCharge : '';
+            document.getElementById('igiCharge').value = formState.igiCharge !== undefined ? formState.igiCharge : '';
+            document.getElementById('discount').value = formState.discount || '';
+            document.getElementById('oldGold').value = formState.oldGold || '';
+
+            const applyOldGoldDedCheckbox = document.getElementById('applyOldGoldDed');
+            applyOldGoldDedCheckbox.checked = formState.applyOldGoldDed === true;
+            toggleOldGoldDedInput();
+
+            document.getElementById('oldGoldDed').value = formState.oldGoldDed !== undefined ? formState.oldGoldDed : config.oldGoldDeduction;
+
+            if (!Array.isArray(formState.addons)) formState.addons = [];
+        }
+
+        document.addEventListener('DOMContentLoaded', () => {
+            hydrateFormInputs();
+            renderAddons();
+        });
+    </script>
+</body>
+</html>
